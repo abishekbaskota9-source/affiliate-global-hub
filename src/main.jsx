@@ -6,7 +6,7 @@ const features=[{icon:ShieldCheck,title:'Verified offers',text:'Only source-chec
 function App(){
  const [offers,setOffers]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
  useEffect(()=>{fetch('/api/offers').then(r=>{if(!r.ok)throw new Error('Offers service unavailable');return r.json()}).then(d=>setOffers(d.offers||[])).catch(()=>setError('Live offers are not available right now.')).finally(()=>setLoading(false))},[]);
- return <main><nav><a className="brand" href="#"><span className="mark">AG</span>AFFILIATE <b>GLOBAL HUB</b></a><div className="nav-links"><a href="/partners/">Partner directory <ArrowUpRight size={15}/></a><a href="#how">How it works <ArrowUpRight size={15}/></a></div></nav>
+ return <main><nav><a className="brand" href="#"><span className="mark">AG</span>AFFILIATE <b>GLOBAL HUB</b></a><div className="nav-links"><a href="/catalogue/">Affordable finds <ArrowUpRight size={15}/></a><a href="/partners/">Partner directory <ArrowUpRight size={15}/></a><a href="#how">How it works <ArrowUpRight size={15}/></a></div></nav>
  <section className="hero"><div className="eyebrow">● DISCOVER · COMPARE · EARN</div><h1>One hub.<br/><em>Global opportunities.</em></h1><p>Explore affiliate programmes, partner deals and verified discounts — for Nepal and beyond.</p><a className="cta" href="#offers">Explore offers <ArrowUpRight size={17}/></a><small><ShieldCheck size={14}/> Partner-verified information only</small></section>
  <section className="features" id="how">{features.map(({icon:Icon,title,text})=><article key={title}><Icon/><h3>{title}</h3><p>{text}</p></article>)}</section>
  <section id="offers"><div className="eyebrow">THE MARKETPLACE</div><h2>Latest opportunities</h2>
