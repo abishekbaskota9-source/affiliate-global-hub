@@ -36,4 +36,65 @@
 </section>
 <div class="notice"><strong>Important pricing and fulfilment note:</strong> The 30% is a proposed resale/service markup calculation, not a confirmed profit or an affiliate commission. Supplier prices, stock, delivery, taxes and returns may change. Classified items are third-party seller listings, not our inventory. The 30% hub price is only a proposed resale calculation and is not an authorised seller price or guaranteed margin. Do not accept payment or promise fulfilment until the seller authorises resale and stock, condition, delivery, returns and final price are confirmed. Customers should not pay the supplier's checkout price and assume the hub markup applies.</div>
 <div class="footer">AFFILIATE GLOBAL HUB · WHATSAPP 9702085440 · CONNECT · COMPARE · DISCOVER</div>
-</main></body></html>
+</main>
+<section id="live-catalogue" style="margin-top:42px">
+ <div class="eyebrow">LIVE DATABASE · OWN-MARKETPLACE ORDER REQUEST</div>
+ <h1 style="font-size:clamp(25px,4vw,34px);margin:12px 0">Order from our catalogue</h1>
+ <p style="color:#aeb5c9;font-size:13px;line-height:1.7">These products are loaded from our catalogue database. Submit an order request; we will first confirm supplier stock, current cost, resale permission and delivery. No payment is collected at this stage.</p>
+ <div id="live-products" class="grid"><p style="color:#aeb5c9">Loading database products…</p></div>
+</section>
+<section id="track-order" class="notice" style="margin-top:28px">
+ <strong>Track an order request</strong>
+ <p>Enter the private tracking code received after submitting your order.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="tracking-code" placeholder="Tracking code" style="flex:1;min-width:210px;padding:12px;border-radius:8px;border:1px solid #ffffff35;background:#10162b;color:#fff"><button id="track-button" style="padding:12px 16px;border:0;border-radius:8px;background:#d8bd7d;color:#101426;font-weight:700">Track order</button></div>
+ <div id="tracking-result" style="margin-top:12px;color:#dce1ef;font-size:12px"></div>
+</section>
+<style>
+.live-product{border:1px solid #ffffff22;border-radius:14px;padding:18px;background:#ffffff09}
+.live-product h2{font-size:17px;margin:8px 0}.live-product .muted{font-size:11px;color:#aeb5c9;line-height:1.6}
+.live-product .price{font-size:22px;color:#f0d28b;font-weight:800;margin:10px 0}
+.live-product label{display:block;font-size:11px;color:#c7cde0;margin:9px 0 4px}
+.live-product input,.live-product textarea{width:100%;padding:10px;border:1px solid #ffffff30;background:#10162b;color:#fff;border-radius:7px}
+.live-product button{margin-top:12px;width:100%;padding:12px;border:0;border-radius:8px;background:#d8bd7d;color:#101426;font-weight:800}
+.live-product .status{font-size:10px;color:#e5c77e;border:1px solid #d8bd7d55;padding:5px 8px;border-radius:30px;display:inline-block}
+.live-product a{display:inline-block;color:#d8bd7d;font-size:11px;margin-top:9px}
+</style>
+<script>
+(function(){
+ const root=document.getElementById('live-products');
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const money=n=>'Rs. '+Number(n||0).toLocaleString('en-IN');
+ async function load(){
+  try{
+   const r=await fetch('/api/catalogue-products');if(!r.ok)throw new Error('Could not load live products');
+   const d=await r.json();const products=d.products||[];
+   if(!products.length){root.innerHTML='<p class="muted">No database products are currently listed.</p>';return}
+   root.innerHTML=products.map(p=>'<article class="live-product"><span class="status">Supplier confirmation required</span><h2>'+esc(p.product_name)+'</h2><div class="muted">'+esc(p.category||'General')+' · Supplier: '+esc(p.supplier_name)+'</div><div class="price">'+money(p.suggested_price_npr)+'</div><div class="muted">Indicative supplier price: '+money(p.supplier_price_npr)+' · '+esc(p.market_scope)+'</div><a href="'+esc(p.source_url)+'" target="_blank" rel="noopener">Check supplier listing ↗</a><form class="order-form" data-id="'+esc(p.id)+'"><label>Your full name</label><input name="customer_name" required minlength="2" maxlength="120"><label>Phone number</label><input name="customer_phone" required type="tel" maxlength="30" placeholder="98XXXXXXXX"><label>Delivery address</label><textarea name="delivery_address" required minlength="5" maxlength="500" rows="2"></textarea><label>Area / city</label><input name="delivery_area" maxlength="120" placeholder="e.g. New Baneshwor, Kathmandu"><label>Quantity</label><input name="quantity" type="number" min="1" max="20" value="1" required><label>Note (optional)</label><input name="customer_note" maxlength="1000"><button type="submit">Submit order request</button><div class="muted form-result" aria-live="polite"></div></form><a href="https://wa.me/?text='+encodeURIComponent('I am interested in '+p.product_name+' from AFFILIATE GLOBAL HUB. Please confirm current stock and price.')+'" target="_blank" rel="noopener">Share / enquire on WhatsApp</a></article>').join('');
+   root.querySelectorAll('.order-form').forEach(form=>form.addEventListener('submit',submitOrder));
+  }catch(e){root.innerHTML='<p class="muted">Live catalogue temporarily unavailable. Please contact WhatsApp 9702085440.</p>'}
+ }
+ async function submitOrder(ev){
+  ev.preventDefault();const form=ev.currentTarget,btn=form.querySelector('button'),out=form.querySelector('.form-result'),fd=new FormData(form);
+  btn.disabled=true;btn.textContent='Submitting…';out.textContent='Submitting your request securely…';
+  try{
+   const payload={customer_name:fd.get('customer_name'),customer_phone:fd.get('customer_phone'),delivery_address:fd.get('delivery_address'),delivery_area:fd.get('delivery_area'),customer_note:fd.get('customer_note'),items:[{product_id:form.dataset.id,quantity:Number(fd.get('quantity'))}]};
+   const r=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json();
+   if(!r.ok)throw new Error(d.error||'Order request failed');
+   out.innerHTML='Request received. Provisional total: <strong>'+money(d.provisional_total_npr)+'</strong><br>Order #'+esc(d.order_id)+'<br><a href="#track-order">Track this order below</a>';
+   document.getElementById('tracking-code').value=d.tracking_token;document.getElementById('track-order').scrollIntoView({behavior:'smooth'});
+  }catch(e){out.textContent=e.message}
+  finally{btn.disabled=false;btn.textContent='Submit order request'}
+ }
+ document.getElementById('track-button').addEventListener('click',async()=>{
+  const token=document.getElementById('tracking-code').value.trim(),out=document.getElementById('tracking-result');
+  if(!token){out.textContent='Enter your tracking code.';return}
+  out.textContent='Checking…';
+  try{const r=await fetch('/api/order-status?token='+encodeURIComponent(token)),d=await r.json();if(!r.ok)throw new Error(d.error||'Not found');
+   const o=d.order;out.innerHTML='<strong>Order #'+esc(o.order_number)+'</strong><br>Status: '+esc(o.order_status.replaceAll('_',' '))+'<br>Supplier: '+esc(o.supplier_confirmation_status)+'<br>Payment: '+esc(o.payment_status)+'<br>Provisional total: '+money(o.total_npr)+(o.supplier_confirmation_note?'<br>Note: '+esc(o.supplier_confirmation_note):'')+'<br>'+d.items.map(i=>esc(i.product_name_snapshot)+' × '+i.quantity).join('<br>');
+  }catch(e){out.textContent=e.message}
+ });
+ load();
+})();
+</script>
+
+</body></html>
