@@ -1,27 +1,18 @@
 # AFFILIATE GLOBAL HUB
 
-A verified-offers affiliate marketplace for Nepal and international audiences.
+Verified affiliate marketplace for Nepal and global audiences.
 
-## Status
-- GitHub repository confirmed and writable.
-- Frontend starter and database schema are being added.
-- Public catalogue starts empty: no offers are shown until verified from an authorized affiliate partner feed or report.
-- No affiliate networks, commission feeds, database credentials, or domain are connected yet.
+## Connected infrastructure
+- GitHub source repository.
+- Neon PostgreSQL database in AWS Singapore.
+- Vercel project environment variable: `DATABASE_URL` (encrypted).
+- Vercel API routes: `/api/offers`, `/api/click`.
 
-## Stack
-React + Vite; Supabase Postgres schema is provided in `supabase/schema.sql`.
+## Deploy / run
+`npm install` then `npm run dev`; production builds with `npm run build`. Vercel serves the Vite frontend and functions from `api/`.
 
-## Run locally
-```bash
-npm install
-npm run dev
-```
+## Offer verification policy
+Only offers with `status='verified'` and a non-expired `expires_at` (or no expiry) are public. Commission, coupon and discount data must come from authorized affiliate partner feeds or confirmed reporting. Clicks do not prove purchases or payable commission.
 
-## Database setup
-1. Create a Supabase project.
-2. Run `supabase/schema.sql` in the Supabase SQL Editor.
-3. Copy `.env.example` to `.env` and add the project URL and anon key.
-4. Never commit service-role keys or partner API secrets.
-
-## Data integrity
-Never invent commission rates, discounts, coupon codes, or availability. Store source network, source offer ID, source URL, verification timestamp and expiry. Click tracking is not proof of a purchase; conversions and commission must be reconciled against partner reporting/API.
+## Database
+Schema is in `database/schema.sql`. Connection is supplied through the encrypted Vercel `DATABASE_URL` environment variable. Do not commit secrets.
