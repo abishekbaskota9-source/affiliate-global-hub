@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Order Admin | AFFILIATE GLOBAL HUB</title>
+<style>
+:root{font-family:Inter,system-ui,sans-serif;color:#f4f5fb;background:#090d1c}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#20264a,#090d1c 60%)}main{max-width:1000px;margin:auto;padding:24px 16px 60px}h1{font-size:30px}p,.muted{color:#aeb5c9;line-height:1.6;font-size:13px}.panel,.order{border:1px solid #ffffff22;background:#ffffff08;border-radius:13px;padding:18px;margin:14px 0}.row{display:flex;gap:8px;flex-wrap:wrap}.row input{flex:1;min-width:220px}input,textarea{width:100%;padding:12px;border-radius:8px;border:1px solid #ffffff35;background:#10162b;color:#fff}button{border:0;border-radius:8px;padding:11px 14px;font-weight:700;cursor:pointer}.primary{background:#d8bd7d;color:#101426}.ok{background:#2c8055;color:white}.bad{background:#a73f4a;color:white}.warn{background:#8b6a2b;color:white}.order h3{margin:4px 0 8px}.order small{color:#d8bd7d}.order-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.result{color:#e7d39f;font-size:12px;white-space:pre-wrap}.top{color:#d8bd7d;font-size:10px;letter-spacing:2px;font-weight:800}
+</style></head><body><main>
+<div class="top">AFFILIATE GLOBAL HUB · INTERNAL</div><h1>Supplier confirmation & order queue</h1>
+<p>Private operations page. Enter the ADMIN_API_KEY configured in Vercel. The key is held only in this page's memory and is not saved in browser storage.</p>
+<section class="panel"><label for="key">Admin API key</label><div class="row"><input id="key" type="password" autocomplete="off" placeholder="Paste ADMIN_API_KEY"><button id="load" class="primary">Load pending orders</button></div><div id="status" class="result" style="margin-top:10px"></div></section>
+<section id="orders"></section>
+<script>
+let adminKey='';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function loadOrders(){
+ adminKey=document.getElementById('key').value.trim();const status=document.getElementById('status'),root=document.getElementById('orders');
+ if(!adminKey){status.textContent='Enter the admin key first.';return}
+ status.textContent='Loading…';root.innerHTML='';
+ try{const r=await fetch('/api/admin/supplier-confirmation',{headers:{Authorization:'Bearer '+adminKey}}),d=await r.json();if(!r.ok)throw new Error(d.error||'Unable to load');
+  status.textContent='Pending supplier checks: '+(d.pending_orders||[]).length;
+  if(!d.pending_orders?.length){root.innerHTML='<div class="panel">No pending supplier confirmations.</div>';return}
+  root.innerHTML=d.pending_orders.map(o=>'<article class="order" data-id="'+esc(o.id)+'"><small>ORDER #'+esc(o.order_number)+' · '+new Date(o.created_at).toLocaleString()+'</small><h3>'+esc(o.customer_name)+' · '+esc(o.customer_phone)+'</h3><p>'+esc(o.delivery_address)+(o.delivery_area?' · '+esc(o.delivery_area):'')+'</p><p>'+o.items.map(i=>esc(i.product)+' × '+i.quantity+' · Supplier: '+esc(i.supplier)+' · Cost: Rs. '+esc(i.supplier_price_npr)).join('<br>')+'</p><strong>Provisional customer total: Rs. '+Number(o.subtotal_npr).toLocaleString('en-IN')+'</strong><label>Supplier response / revised price note</label><textarea class="note" rows="2" placeholder="Supplier confirmed stock, current supplier cost, delivery fee, ETA, return terms…"></textarea><div class="order-actions"><button class="ok" data-action="confirmed">Stock & price confirmed</button><button class="bad" data-action="unavailable">Unavailable / reject</button><button class="warn" data-action="price_changed">Price changed</button></div><div class="result"></div></article>').join('');
+  root.querySelectorAll('button[data-action]').forEach(b=>b.addEventListener('click',()=>updateOrder(b)));
+ }catch(e){status.textContent=e.message}
+}
+async function updateOrder(button){
+ const card=button.closest('.order'),out=card.querySelector('.result');const note=card.querySelector('.note').value;
+ if(!note.trim()&&!confirm('No supplier note entered. Continue?'))return;
+ button.disabled=true;out.textContent='Updating…';
+ try{const r=await fetch('/api/admin/supplier-confirmation',{method:'POST',headers:{Authorization:'Bearer '+adminKey,'Content-Type':'application/json'},body:JSON.stringify({order_id:card.dataset.id,action:button.dataset.action,note})}),d=await r.json();if(!r.ok)throw new Error(d.error||'Update failed');out.textContent='Saved: '+d.order.supplier_confirmation_status+' · Order '+d.order.order_number;card.remove()}
+ catch(e){out.textContent=e.message;button.disabled=false}
+}
+document.getElementById('load').addEventListener('click',loadOrders);
+</script></main></body></html>

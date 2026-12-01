@@ -1,0 +1,34 @@
+name: Affiliate Hub browser smoke test
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Vercel preview URL to test
+        required: false
+        default: https://affiliate-global-hub-live-git-draft-a026ec-abishekbaskota9-1237.vercel.app
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_URL: ${{ github.event.inputs.base_url || 'https://affiliate-global-hub-live-git-draft-a026ec-abishekbaskota9-1237.vercel.app' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser test runner
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run mobile browser checks
+        run: node tests/browser-smoke.mjs
