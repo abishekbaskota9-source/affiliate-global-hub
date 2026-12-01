@@ -27,6 +27,7 @@ export default async function handler(req,res){
   const queries=[sql`insert into sales_orders(id,tracking_token,customer_name,customer_phone,delivery_address,delivery_area,customer_note,subtotal_npr,total_npr,order_status,supplier_confirmation_status) values(${orderId},${trackingToken},${name},${phone},${address},${area||null},${note||null},${subtotal},${subtotal},'pending_supplier_confirmation','pending')`];
   for(const p of products)queries.push(sql`insert into sales_order_items(order_id,product_id,product_name_snapshot,supplier_name_snapshot,supplier_price_npr,sale_price_npr,quantity,line_total_npr) values(${orderId},${p.id},${p.product_name},${p.supplier_name},${p.supplier_price_npr},${p.suggested_price_npr},${p.quantity},${Number(p.suggested_price_npr)*p.quantity})`);
   await sql.transaction(queries);
-  return res.status(201).json({success:true,order_id:orderId,tracking_token:trackingToken,provisional_total_npr:subtotal,order_status:'pending_supplier_confirmation',message:'Order request received. We will confirm supplier stock, final price and delivery before accepting payment.'});
+  const created=await sql`select order_number from sales_orders where id=${orderId} limit 1`;
+  return res.status(201).json({success:true,order_id:orderId,order_number:created[0]?.order_number,tracking_token:trackingToken,provisional_total_npr:subtotal,order_status:'pending_supplier_confirmation',message:'Order request received. We will confirm supplier stock, final price and delivery before accepting payment.'});
  }catch(e){console.error('orders_api_error',e);return res.status(500).json({error:'Unable to create order request.'});}
 }
