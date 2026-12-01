@@ -5,7 +5,7 @@ export default async function handler(req, res) {
   if (!process.env.DATABASE_URL) return res.status(503).json({ error: 'Database not configured' });
   try {
     const sql = neon(process.env.DATABASE_URL);
-    const networks = await sql`select id, partner_name, network_name, status, integration_type, created_at, updated_at from partner_integrations order by network_name asc`;
+    const networks = await sql`select id, partner_name, network_name, status, integration_type, payout_preference, created_at, updated_at from partner_integrations order by network_name asc`;
     return res.status(200).json({ networks });
   } catch (error) {
     console.error('networks_api_error', error);
